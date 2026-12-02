@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Familien-Aufgabenplan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: Kopfzeile mit Monats-Reset, darunter links das Aufgabenbrett, rechts das Familien-Raster mit Spardosen; auf dem Handy untereinander */
+:root {
+  --bg: #EEF5F7;
+  --wash: #FFF3CF;
+  --surface: #FFFFFF;
+  --surface-2: #F3F8FA;
+  --ink: #1D3440;
+  --muted: #5A7280;
+  --line: #D5E4E9;
+  --accent: #E8761A;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #FFE8D2;
+  --gold: #F7C02B;
+  --gold-dark: #B98100;
+  --good: #167F4E;
+  --good-soft: #DCF3E6;
+  --danger: #C2412D;
+  --danger-soft: #FCE5E0;
+  --jar-fill: #F7FCFE;
+  --jar-line: #9DBBC6;
+  --shadow: 0 1px 2px rgba(29, 52, 64, .06), 0 8px 22px rgba(29, 52, 64, .07);
+  --f-display: "Fredoka", "Nunito", system-ui, sans-serif;
+  --f-body: "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r: 16px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12212A; --wash: #1E2A24; --surface: #1A2D37; --surface-2: #213845; --ink: #E5F0F3; --muted: #9BB3BD; --line: #2D4553;
+    --accent: #F59A45; --accent-ink: #1E1206; --accent-soft: #3B2B1C; --gold: #F7C531; --gold-dark: #B98400;
+    --good: #4FCB8D; --good-soft: #1B3A2D; --danger: #F07A66; --danger-soft: #3E2420; --jar-fill: #1E3440; --jar-line: #5D7D8B;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 22px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12212A; --wash: #1E2A24; --surface: #1A2D37; --surface-2: #213845; --ink: #E5F0F3; --muted: #9BB3BD; --line: #2D4553;
+  --accent: #F59A45; --accent-ink: #1E1206; --accent-soft: #3B2B1C; --gold: #F7C531; --gold-dark: #B98400;
+  --good: #4FCB8D; --good-soft: #1B3A2D; --danger: #F07A66; --danger-soft: #3E2420; --jar-fill: #1E3440; --jar-line: #5D7D8B;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 22px rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  background-image: linear-gradient(180deg, var(--wash) 0, var(--bg) 340px);
+  background-repeat: no-repeat;
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 15px;
+  line-height: 1.45;
+  min-height: 100vh;
+}
+body.dragging, body.dragging * { cursor: grabbing !important; user-select: none; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+
+.wrap {
+  max-width: 1220px;
+  margin: 0 auto;
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid;
+  gap: 24px;
+}
+
+/* Kopfzeile */
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.brand { display: flex; gap: 14px; align-items: center; min-width: 0; }
+.logo {
+  flex: none; width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center;
+  background: var(--gold); box-shadow: inset 0 -4px 0 var(--gold-dark);
+}
+.logo svg { width: 30px; height: 30px; }
+h1 { font-family: var(--f-display); font-weight: 600; font-size: clamp(1.6rem, 3.6vw, 2.2rem); line-height: 1.1; margin: 0; text-wrap: balance; }
+.sub { margin: 4px 0 0; color: var(--muted); }
+.top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.since { font-size: .85rem; color: var(--muted); background: var(--surface); border: 1px solid var(--line); padding: 6px 12px; border-radius: 999px; }
+.since b { color: var(--ink); font-weight: 700; }
+
+.btn {
+  border: 0; border-radius: 12px; padding: 10px 16px; font-weight: 800; display: inline-flex; align-items: center; gap: 8px;
+  transition: transform .12s ease, background-color .15s ease;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .14); }
+.btn-soft { background: var(--surface); border: 1.5px solid var(--line); }
+.btn-soft:hover { border-color: var(--accent); }
+.btn-reset { background: var(--surface); color: var(--danger); border: 1.5px solid var(--danger-soft); }
+.btn-reset:hover { background: var(--danger-soft); }
+.icon-btn {
+  flex: none; width: 32px; height: 32px; border-radius: 10px; border: 0; background: transparent; color: var(--muted);
+  display: grid; place-items: center; font-size: 20px; line-height: 1;
+}
+.icon-btn:hover { background: var(--danger-soft); color: var(--danger); }
+
+.layout { display: grid; grid-template-columns: minmax(270px, 330px) minmax(0, 1fr); gap: 24px; align-items: start; }
+@media (max-width: 780px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+
+.panel { background: var(--surface); border-radius: 22px; box-shadow: var(--shadow); padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+h2 { font-family: var(--f-display); font-weight: 600; font-size: 1.25rem; margin: 0; display: flex; align-items: center; gap: 8px; }
+.count { font-size: .8rem; font-weight: 800; color: var(--muted); background: var(--surface-2); border-radius: 999px; padding: 2px 9px; font-variant-numeric: tabular-nums; }
+
+/* Aufgabenbrett */
+@media (min-width: 781px) { .board { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); max-height: calc(100vh - 32px); overflow: auto; } }
+.add-task { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 8px; }
+.add-task .btn { grid-column: 1 / -1; justify-content: center; }
+.field { border: 1.5px solid var(--line); background: var(--surface-2); border-radius: 12px; padding: 9px 12px; min-width: 0; width: 100%; }
+.field:focus { outline: none; border-color: var(--accent); background: var(--surface); }
+.money-field { position: relative; }
+.money-field .field { padding-right: 26px; text-align: right; font-variant-numeric: tabular-nums; }
+.money-field span { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 700; pointer-events: none; }
+.form-error { grid-column: 1 / -1; color: var(--danger); font-size: .85rem; margin: 0; }
+.hint { font-size: .85rem; color: var(--muted); margin: 0; }
+
+.tasks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.task {
+  display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 2px; border-radius: 14px;
+  background: var(--surface-2); border: 1.5px solid transparent; position: relative; cursor: grab;
+  transition: border-color .15s ease, background-color .15s ease, opacity .15s ease;
+}
+.task::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 4px; background: var(--accent); }
+.task:hover { border-color: var(--line); }
+.task.selected { border-color: var(--accent); background: var(--accent-soft); }
+.task.placeholder { opacity: .4; }
+.grip { flex: none; width: 34px; height: 40px; display: grid; place-items: center; color: var(--muted); touch-action: none; cursor: grab; font-size: 18px; letter-spacing: -2px; }
+.tname { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: break-word; }
+.task .money-field { flex: none; width: 82px; }
+.task .money-field .field { padding: 6px 24px 6px 8px; background: var(--surface); font-weight: 700; }
+.task .money-field .field.invalid { border-color: var(--danger); }
+.empty { color: var(--muted); font-size: .9rem; text-align: center; padding: 14px; border: 1.5px dashed var(--line); border-radius: 14px; }
+
+/* Familie */
+.add-person { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; background: var(--surface-2); padding: 10px; border-radius: 14px; }
+@media (max-width: 560px) { .add-person { grid-template-columns: minmax(0, 1fr) auto; } }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 16px; }
+.person {
+  background: var(--surface-2); border-radius: 20px; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start;
+  border: 2px solid transparent; transition: border-color .15s ease, transform .15s ease, background-color .15s ease; min-width: 0;
+}
+body.dragging .person, body.picking .person { border-color: var(--line); border-style: dashed; }
+.person.over { border-color: var(--pc) !important; border-style: solid !important; transform: scale(1.015); background: var(--surface); }
+.p-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.avatar {
+  flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center;
+  background: var(--pc); color: var(--pc-ink); font-family: var(--f-display); font-weight: 600; font-size: 1.3rem;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .15);
+}
+.p-head h3 { margin: 0; font-family: var(--f-display); font-weight: 600; font-size: 1.15rem; flex: 1; min-width: 0; overflow-wrap: break-word; }
+.role { font-size: .75rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.role.kid { color: var(--good); border-color: var(--good-soft); background: var(--good-soft); }
+
+.stats { display: flex; align-items: center; gap: 14px; }
+.jar { flex: none; width: 74px; height: 92px; position: relative; transform-origin: 50% 100%; }
+.jar svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.jar .jar-body { fill: var(--jar-fill); stroke: var(--jar-line); stroke-width: 2.5; }
+.jar .c { fill: var(--gold); stroke: var(--gold-dark); stroke-width: 1.2; }
+.jar .shine { stroke: var(--surface); stroke-opacity: .85; stroke-width: 3; stroke-linecap: round; fill: none; }
+.jar .lid { fill: var(--pc); }
+.jar.wobble { animation: wobble .55s ease; }
+@keyframes wobble { 0% { transform: rotate(0); } 25% { transform: rotate(-6deg) scaleY(.96); } 55% { transform: rotate(4deg); } 80% { transform: rotate(-2deg); } 100% { transform: rotate(0); } }
+.big { font-family: var(--f-display); font-weight: 600; font-size: 2.3rem; line-height: 1; font-variant-numeric: tabular-nums; display: inline-block; }
+.big.bump { animation: bump .45s ease; }
+@keyframes bump { 40% { transform: scale(1.3); color: var(--accent); } }
+.lbl { color: var(--muted); font-size: .85rem; }
+.money { color: var(--good); font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+.assigned { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.assigned li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; background: var(--surface); border-radius: 12px; padding: 6px 6px 6px 12px; border: 1px solid var(--line); }
+.assigned .a-name { flex: 1 1 100%; min-width: 0; padding-top: 2px; font-weight: 700; overflow-wrap: break-word; }
+.chip { flex: none; margin-right: auto; font-size: .8rem; font-weight: 800; color: var(--gold-dark); background: color-mix(in srgb, var(--gold) 22%, transparent); padding: 2px 8px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.done-btn { flex: none; margin-left: auto; border: 0; border-radius: 10px; padding: 6px 10px; font-weight: 800; background: var(--good-soft); color: var(--good); }
+.done-btn:hover { background: var(--good); color: var(--surface); }
+
+.drop {
+  width: 100%; border: 2px dashed var(--line); background: transparent; border-radius: 14px; padding: 12px;
+  color: var(--muted); font-weight: 700; font-size: .9rem; transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+}
+body.picking .drop { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.person.over .drop { border-color: var(--pc); color: var(--ink); }
+
+.confirm-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--danger-soft); border-radius: 12px; padding: 8px 10px; font-size: .9rem; }
+.confirm-row span { flex: 1; min-width: 140px; font-weight: 700; }
+.btn-sm { padding: 6px 12px; border-radius: 10px; font-size: .85rem; }
+.btn-danger { background: var(--danger); color: var(--surface); }
+
+footer { color: var(--muted); font-size: .85rem; text-align: center; }
+footer .warn { color: var(--danger); font-weight: 700; }
+
+/* Ziehen und fliegende Muenzen */
+.ghost { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; margin: 0; box-shadow: 0 16px 34px rgba(0, 0, 0, .22); background: var(--surface); border-color: var(--accent); will-change: transform; }
+.flying-coin {
+  position: fixed; left: 0; top: 0; z-index: 70; width: 30px; height: 30px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, #FFF2B3 0 18%, var(--gold) 45%, var(--gold-dark) 100%);
+  border: 2px solid var(--gold-dark); color: #7A5400; font: 800 15px/26px var(--f-body); text-align: center;
+  will-change: transform, opacity;
+}
+.float-gain { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; font-weight: 800; color: var(--good); background: var(--surface); padding: 2px 8px; border-radius: 999px; box-shadow: var(--shadow); white-space: nowrap; }
+
+/* Hinweis unten */
+.toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); transform: translateX(-50%);
+  z-index: 80; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px);
+  background: var(--ink); color: var(--bg); padding: 10px 10px 10px 16px; border-radius: 14px; box-shadow: var(--shadow); font-weight: 600;
+}
+.toast button { border: 0; background: var(--bg); color: var(--ink); border-radius: 10px; padding: 6px 12px; font-weight: 800; white-space: nowrap; }
+
+/* Monatsende-Dialog */
+.overlay {
+  position: fixed; inset: 0; z-index: 90; background: rgba(15, 30, 38, .45); display: grid; place-items: center;
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px max(16px, env(safe-area-inset-left, 0px));
+}
+.dialog { background: var(--surface); border-radius: 22px; padding: 22px; width: min(460px, 100%); max-height: calc(100vh - 32px); overflow: auto; display: grid; gap: 14px; box-shadow: var(--shadow); }
+.dialog h2 { font-size: 1.35rem; }
+.payout { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.payout li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--surface-2); border-radius: 12px; }
+.payout .avatar { width: 32px; height: 32px; font-size: 1rem; border-radius: 10px; }
+.payout .n { flex: 1; min-width: 0; font-weight: 700; }
+.payout .n small { display: block; color: var(--muted); font-weight: 600; }
+.payout .amt { font-weight: 800; color: var(--good); font-variant-numeric: tabular-nums; }
+.payout .amt.none { color: var(--muted); font-weight: 600; }
+.total { display: flex; justify-content: space-between; font-weight: 800; padding: 0 10px; font-variant-numeric: tabular-nums; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="#FFE07A" stroke="#7A5400" stroke-width="2.2"/><path d="M11 16.5l3.4 3.4L21.5 12.5" fill="none" stroke="#7A5400" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div>
+        <h1>Familien-Aufgabenplan</h1>
+        <p class="sub">Zieh eine Aufgabe auf einen Namen. Wer sie erledigt, bekommt eine Münze ins Glas.</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="since" id="since"></span>
+      <button class="btn btn-reset" id="resetBtn" type="button">↻ Monatsende</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel board" aria-labelledby="boardTitle">
+      <div class="panel-head">
+        <h2 id="boardTitle">Aufgabenbrett</h2>
+        <span class="count" id="taskCount">0</span>
+      </div>
+      <form class="add-task" id="addTaskForm" autocomplete="off">
+        <input class="field" id="newTaskName" placeholder="z. B. Bad putzen" aria-label="Neue Aufgabe" maxlength="60">
+        <label class="money-field" title="Wert in Euro">
+          <input class="field" id="newTaskValue" inputmode="decimal" value="1,00" aria-label="Wert in Euro">
+          <span>€</span>
+        </label>
+        <p class="form-error" id="taskError" hidden></p>
+        <button class="btn btn-primary" type="submit">+ Aufgabe hinzufügen</button>
+      </form>
+      <ul class="tasks" id="taskList"></ul>
+      <p class="hint">Den Betrag kannst du direkt in jeder Aufgabe ändern. Auf dem Handy: am Griff ⠿ ziehen oder Aufgabe antippen und dann bei einer Person tippen.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="familyTitle">
+      <div class="panel-head">
+        <h2 id="familyTitle">Familie <span class="count" id="peopleCount">0</span></h2>
+        <button class="btn btn-soft btn-sm" id="addPersonBtn" type="button">+ Person</button>
+      </div>
+      <form class="add-person" id="addPersonForm" autocomplete="off" hidden>
+        <input class="field" id="newPersonName" placeholder="Name" aria-label="Name" maxlength="24">
+        <select class="field" id="newPersonRole" aria-label="Rolle">
+          <option value="child">Kind</option>
+          <option value="parent">Elternteil</option>
+        </select>
+        <button class="btn btn-primary btn-sm" type="submit">Hinzufügen</button>
+        <button class="btn btn-soft btn-sm" type="button" id="cancelPerson">Abbrechen</button>
+      </form>
+      <div class="people" id="people"></div>
+    </section>
+  </main>
+
+  <footer>
+    Alles wird automatisch in diesem Browser gespeichert. Am Monatsende auf „Monatsende“ drücken: Taschengeld auszahlen, danach starten alle wieder bei 0.
+    <span class="warn" id="storageWarn" hidden><br>Achtung: Dieser Browser erlaubt gerade kein Speichern. Änderungen gehen beim Schließen verloren.</span>
+  </footer>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <span id="toastMsg"></span>
+  <button type="button" id="undoBtn">Rückgängig</button>
+</div>
+
+<div class="overlay" id="resetOverlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="resetTitle">
+    <h2 id="resetTitle">Monatsende: Taschengeld auszahlen</h2>
+    <p class="hint" id="resetIntro"></p>
+    <ul class="payout" id="payoutList"></ul>
+    <div class="total"><span>Summe Taschengeld</span><span id="payoutTotal"></span></div>
+    <p class="hint">Danach stehen alle Münzen und Zähler wieder auf 0 und alle zugewiesenen Aufgaben werden entfernt. Das Aufgabenbrett bleibt, wie es ist.</p>
+    <div class="dialog-actions">
+      <button class="btn btn-soft" type="button" id="resetCancel">Abbrechen</button>
+      <button class="btn btn-primary" type="button" id="resetConfirm">Auszahlen und neu starten</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var KEY = "familien-aufgabenplan-v1";
+  var COLORS = [
+    { bg: "#F6C343", ink: "#3A2A00" }, { bg: "#4FA3E0", ink: "#FFFFFF" }, { bg: "#3FAE7A", ink: "#FFFFFF" },
+    { bg: "#E8618C", ink: "#FFFFFF" }, { bg: "#9B7BE0", ink: "#FFFFFF" }, { bg: "#EE7F1E", ink: "#FFFFFF" }
+  ];
+  var reduceMotion = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function uid() { return Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4); }
+  function fmt(c) { return (c / 100).toLocaleString("de-DE", { style: "currency", currency: "EUR" }); }
+  function fmtPlain(c) { return (c / 100).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function parseEuro(s) {
+    s = String(s).replace(/€|\s/g, "").replace(",", ".");
+    if (s === "" || s === "." || !/^\d*\.?\d*$/.test(s)) return null;
+    var v = Math.round(parseFloat(s) * 100);
+    return isFinite(v) && v >= 0 && v <= 100000 ? v : null;
+  }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function fmtDate(iso) {
+    var p = String(iso).split("-");
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return isNaN(d) ? iso : d.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+  }
+
+  function defaultState() {
+    function t(name, cents) { return { id: uid(), name: name, cents: cents }; }
+    return {
+      since: todayISO(),
+      tasks: [
+        t("Küche aufräumen", 100), t("Rasen mähen", 300), t("Müll rausbringen", 50), t("Hund ausführen", 100),
+        t("Schlafzimmer aufräumen", 150), t("Spülmaschine ausräumen", 100), t("Bad putzen", 1000)
+      ],
+      people: [
+        { id: uid(), name: "Mama", role: "parent", color: 0, done: 0, earned: 0, assigned: [] },
+        { id: uid(), name: "Papa", role: "parent", color: 1, done: 0, earned: 0, assigned: [] },
+        { id: uid(), name: "Ava", role: "child", color: 2, done: 0, earned: 0, assigned: [{ id: uid(), name: "Müll rausbringen", cents: 50 }] },
+        { id: uid(), name: "Leo", role: "child", color: 3, done: 0, earned: 0, assigned: [{ id: uid(), name: "Hund ausführen", cents: 100 }] }
+      ]
+    };
+  }
+
+  function valid(s) {
+    return s && Array.isArray(s.tasks) && Array.isArray(s.people) &&
+      s.people.every(function (p) { return p && typeof p.name === "string" && Array.isArray(p.assigned); });
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (valid(s)) {
+          s.people.forEach(function (p) { p.done = +p.done || 0; p.earned = +p.earned || 0; p.role = p.role === "parent" ? "parent" : "child"; });
+          s.since = s.since || todayISO();
+          return s;
+        }
+      }
+    } catch (e) { /* Speicher nicht verfuegbar */ }
+    return defaultState();
+  }
+  var storageOk = true;
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); storageOk = true; }
+    catch (e) { storageOk = false; }
+    $("storageWarn").hidden = storageOk;
+  }
+
+  var state = load();
+  var selectedTask = null;          // per Tippen ausgewaehlte Aufgabe
+  var pending = {};                 // Muenzen, die gerade noch fliegen: { personId: {n, cents} }
+  var confirmRemove = null;         // Person, deren Entfernen gerade bestaetigt wird
+
+  function person(id) { return state.people.find(function (p) { return p.id === id; }); }
+  function task(id) { return state.tasks.find(function (t) { return t.id === id; }); }
+
+  /* ---------- Darstellung ---------- */
+  function jarSVG(coins) {
+    var s = '<svg viewBox="0 0 80 100" aria-hidden="true">';
+    s += '<rect class="lid" x="14" y="3" width="52" height="13" rx="4"/>';
+    s += '<rect class="lid" x="18" y="14" width="44" height="6" rx="2" opacity=".55"/>';
+    s += '<path class="jar-body" d="M18 21h44c6 0 9 4 9 10v56c0 6-4 10-10 10H19c-6 0-10-4-10-10V31c0-6 3-10 9-10z"/>';
+    var n = Math.min(coins, 48);
+    for (var i = 0; i < n; i++) {
+      var row = Math.floor(i / 4), col = i % 4;
+      var jitter = ((i * 37) % 7) - 3;
+      var cx = 20 + col * 12.5 + (row % 2 ? 6 : 0) + jitter * 0.4;
+      if (cx > 62) cx = 62;
+      var cy = 89 - row * 5.2;
+      s += '<ellipse class="c" cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" rx="7" ry="3.2"/>';
+    }
+    s += '<path class="shine" d="M17 34v36"/>';
+    return s + "</svg>";
+  }
+
+  function renderTasks() {
+    var list = $("taskList");
+    $("taskCount").textContent = state.tasks.length;
+    if (!state.tasks.length) {
+      list.innerHTML = '<li class="empty">Noch keine Aufgaben. Leg oben die erste an.</li>';
+      return;
+    }
+    list.innerHTML = state.tasks.map(function (t) {
+      return '<li class="task' + (selectedTask === t.id ? " selected" : "") + '" data-task="' + t.id + '" tabindex="0" role="button" aria-pressed="' + (selectedTask === t.id) + '" aria-label="' + esc(t.name) + ', ' + fmt(t.cents) + '. Zum Auswählen Enter drücken.">' +
+        '<span class="grip" aria-hidden="true" title="Ziehen">⠿</span>' +
+        '<span class="tname">' + esc(t.name) + "</span>" +
+        '<label class="money-field" title="Wert in Euro"><input class="field val" id="val-' + t.id + '" data-val="' + t.id + '" inputmode="decimal" value="' + fmtPlain(t.cents) + '" aria-label="Wert für ' + esc(t.name) + ' in Euro"><span>€</span></label>' +
+        '<button class="icon-btn del-task" type="button" data-del-task="' + t.id + '" aria-label="' + esc(t.name) + ' löschen">×</button>' +
+        "</li>";
+    }).join("");
+  }
+
+  function renderPeople() {
+    var wrap = $("people");
+    $("peopleCount").textContent = state.people.length;
+    var sel = selectedTask && task(selectedTask);
+    wrap.innerHTML = state.people.map(function (p) {
+      var c = COLORS[p.color % COLORS.length];
+      var pend = pending[p.id] || { n: 0, cents: 0 };
+      var shownDone = Math.max(0, p.done - pend.n);
+      var shownEarned = Math.max(0, p.earned - pend.cents);
+      var kid = p.role === "child";
+      var h = '<article class="person" data-person="' + p.id + '" style="--pc:' + c.bg + ";--pc-ink:" + c.ink + '">';
+      h += '<div class="p-head"><span class="avatar" aria-hidden="true">' + esc(p.name.charAt(0).toUpperCase() || "?") + "</span>" +
+        "<h3>" + esc(p.name) + "</h3>" +
+        '<span class="role' + (kid ? " kid" : "") + '">' + (kid ? "Kind" : "Elternteil") + "</span>" +
+        '<button class="icon-btn" type="button" data-remove="' + p.id + '" aria-label="' + esc(p.name) + ' entfernen">×</button></div>';
+      if (confirmRemove === p.id) {
+        h += '<div class="confirm-row"><span>' + esc(p.name) + ' wirklich entfernen?</span>' +
+          '<button class="btn btn-sm btn-danger" type="button" data-remove-yes="' + p.id + '">Entfernen</button>' +
+          '<button class="btn btn-sm btn-soft" type="button" data-remove-no>Abbrechen</button></div>';
+      }
+      if (kid) {
+        h += '<div class="stats"><div class="jar">' + jarSVG(shownDone) + "</div><div>" +
+          '<div class="big">' + shownDone + "</div>" +
+          '<div class="lbl">' + (shownDone === 1 ? "Münze" : "Münzen") + " verdient</div>" +
+          '<div class="money">' + fmt(shownEarned) + " Taschengeld</div></div></div>";
+      } else {
+        h += '<div class="stats"><div><div class="big">' + shownDone + '</div><div class="lbl">Aufgaben erledigt</div></div></div>';
+      }
+      if (p.assigned.length) {
+        h += '<ul class="assigned" aria-label="Aufgaben von ' + esc(p.name) + '">' + p.assigned.map(function (a) {
+          return '<li><span class="a-name">' + esc(a.name) + "</span>" +
+            (kid ? '<span class="chip">' + fmt(a.cents) + "</span>" : "") +
+            '<button class="done-btn" type="button" data-done="' + a.id + '" data-person-id="' + p.id + '">✓ Erledigt</button>' +
+            '<button class="icon-btn" type="button" data-unassign="' + a.id + '" data-person-id="' + p.id + '" aria-label="' + esc(a.name) + ' bei ' + esc(p.name) + ' entfernen">×</button></li>';
+        }).join("") + "</ul>";
+      }
+      h += '<button class="drop" type="button" data-drop="' + p.id + '">' +
+        (sel ? "„" + esc(sel.name) + "“ hier zuweisen" : "Aufgabe hier ablegen") + "</button>";
+      return h + "</article>";
+    }).join("") || '<p class="empty">Noch niemand in der Familie. Füge oben eine Person hinzu.</p>';
+  }
+
+  function render() {
+    $("since").innerHTML = "Abrechnung seit <b>" + esc(fmtDate(state.since)) + "</b>";
+    renderTasks();
+    renderPeople();
+    document.body.classList.toggle("picking", !!(selectedTask && task(selectedTask)));
+  }
+
+  /* ---------- Rueckgaengig ---------- */
+  var undoState = null, toastTimer = null;
+  function toast(msg, before) {
+    undoState = before || null;
+    $("toastMsg").textContent = msg;
+    $("undoBtn").hidden = !before;
+    $("toast").hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { $("toast").hidden = true; undoState = null; }, 6000);
+  }
+  function snapshot() { return JSON.stringify(state); }
+  $("undoBtn").addEventListener("click", function () {
+    if (!undoState) return;
+    state = JSON.parse(undoState);
+    undoState = null; pending = {}; confirmRemove = null;
+    save(); render();
+    $("toast").hidden = true;
+  });
+
+  /* ---------- Aktionen ---------- */
+  function assign(taskId, personId) {
+    var t = task(taskId), p = person(personId);
+    if (!t || !p) return;
+    p.assigned.push({ id: uid(), name: t.name, cents: t.cents });
+    selectedTask = null;
+    save(); render();
+    var card = document.querySelector('[data-person="' + personId + '"]');
+    if (card && card.animate && !reduceMotion.matches) {
+      var items = card.querySelectorAll(".assigned li");
+      var last = items[items.length - 1];
+      if (last) last.animate([{ transform: "scale(.9)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 220, easing: "ease-out" });
+    }
+  }
+
+  function complete(personId, aId, btn) {
+    var p = person(personId);
+    if (!p) return;
+    var idx = p.assigned.findIndex(function (a) { return a.id === aId; });
+    if (idx < 0) return;
+    var before = snapshot();
+    var startRect = btn.getBoundingClientRect();
+    var a = p.assigned.splice(idx, 1)[0];
+    var kid = p.role === "child";
+    p.done += 1;
+    if (kid) p.earned += a.cents;   // Eltern zaehlen nur Aufgaben, kein Taschengeld
+    save();
+
+    var animate = kid && !reduceMotion.matches && !!document.body.animate;
+    if (animate) {
+      var pd = pending[p.id] || (pending[p.id] = { n: 0, cents: 0 });
+      pd.n += 1; pd.cents += a.cents;
+    }
+    render();
+    if (animate) flyCoin(startRect, p.id, a.cents);
+    else bumpCard(p.id, kid ? a.cents : null);
+
+    toast(kid ? a.name + " erledigt: " + p.name + " bekommt " + fmt(a.cents) + "." : a.name + " erledigt. Danke, " + p.name + "!", before);
+  }
+
+  function bumpCard(personId, cents) {
+    var card = document.querySelector('[data-person="' + personId + '"]');
+    if (!card) return;
+    var big = card.querySelector(".big");
+    if (big) { big.classList.remove("bump"); void big.offsetWidth; big.classList.add("bump"); }
+    var jar = card.querySelector(".jar");
+    if (jar) { jar.classList.remove("wobble"); void jar.offsetWidth; jar.classList.add("wobble"); }
+    if (cents != null && jar && !reduceMotion.matches && document.body.animate) {
+      var r = jar.getBoundingClientRect();
+      var g = document.createElement("div");
+      g.className = "float-gain";
+      g.textContent = "+" + fmt(cents);
+      document.body.appendChild(g);
+      var x = r.right - 6, y = r.top + 6;
+      g.animate([
+        { transform: "translate(" + x + "px," + y + "px) scale(.8)", opacity: 0 },
+        { transform: "translate(" + x + "px," + (y - 10) + "px) scale(1)", opacity: 1, offset: .25 },
+        { transform: "translate(" + x + "px," + (y - 42) + "px) scale(1)", opacity: 0 }
+      ], { duration: 1100, easing: "ease-out", fill: "forwards" }).onfinish = function () { g.remove(); };
+    }
+  }
+
+  // Muenze fliegt auf einer weichen Kurve vom Erledigt-Knopf ins Glas der Person.
+  function flyCoin(startRect, personId, cents) {
+    var card = document.querySelector('[data-person="' + personId + '"]');
+    var jar = card && card.querySelector(".jar");
+    function land() {
+      var pd = pending[personId];
+      if (pd) { pd.n = Math.max(0, pd.n - 1); pd.cents = Math.max(0, pd.cents - cents); if (!pd.n) delete pending[personId]; }
+      render();
+      bumpCard(personId, cents);
+    }
+    if (!jar) { land(); return; }
+    var jr = jar.getBoundingClientRect();
+    var size = 30;
+    var sx = startRect.left + startRect.width / 2 - size / 2;
+    var sy = startRect.top + startRect.height / 2 - size / 2;
+    var tx = jr.left + jr.width / 2 - size / 2;
+    var ty = jr.top - size * 0.2;                 // ueber der Oeffnung
+    var ey = jr.top + jr.height * 0.62 - size / 2; // im Glas
+    var cx = (sx + tx) / 2, cy = Math.min(sy, ty) - 90; // Kontrollpunkt fuer den Bogen
+
+    var frames = [], steps = 26;
+    for (var i = 0; i <= steps; i++) {
+      var t = i / steps;
+      var e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // easeInOutQuad
+      var x = (1 - e) * (1 - e) * sx + 2 * (1 - e) * e * cx + e * e * tx;
+      var y = (1 - e) * (1 - e) * sy + 2 * (1 - e) * e * cy + e * e * ty;
+      var sc = 0.7 + 0.5 * Math.sin(Math.PI * Math.min(1, t * 1.1));
+      frames.push({ transform: "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px) rotateY(" + (t * 540).toFixed(0) + "deg) scale(" + sc.toFixed(2) + ")", opacity: i === 0 ? 0 : 1, offset: t * 0.78 });
+    }
+    frames.push({ transform: "translate(" + tx.toFixed(1) + "px," + ((ty + ey) / 2).toFixed(1) + "px) scale(.75)", opacity: 1, offset: .9 });
+    frames.push({ transform: "translate(" + tx.toFixed(1) + "px," + ey.toFixed(1) + "px) scale(.55)", opacity: 0, offset: 1 });
+
+    var coin = document.createElement("div");
+    coin.className = "flying-coin";
+    coin.textContent = "€";
+    coin.setAttribute("aria-hidden", "true");
+    document.body.appendChild(coin);
+    var anim = coin.animate(frames, { duration: 1150, easing: "linear", fill: "forwards" });
+    anim.onfinish = function () { coin.remove(); land(); };
+  }
+
+  /* ---------- Formulare ---------- */
+  $("addTaskForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("newTaskName").value.trim();
+    var cents = parseEuro($("newTaskValue").value);
+    var err = $("taskError");
+    if (!name) { err.textContent = "Bitte gib einen Namen für die Aufgabe ein."; err.hidden = false; $("newTaskName").focus(); return; }
+    if (cents === null) { err.textContent = "Bitte gib einen Betrag wie 1,50 ein."; err.hidden = false; $("newTaskValue").focus(); return; }
+    err.hidden = true;
+    state.tasks.push({ id: uid(), name: name, cents: cents });
+    $("newTaskName").value = "";
+    save(); render();
+    $("newTaskName").focus();
+  });
+
+  $("addPersonBtn").addEventListener("click", function () {
+    $("addPersonForm").hidden = false; $("newPersonName").focus();
+  });
+  $("cancelPerson").addEventListener("click", function () { $("addPersonForm").hidden = true; });
+  $("addPersonForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("newPersonName").value.trim();
+    if (!name) { $("newPersonName").focus(); return; }
+    var used = state.people.map(function (p) { return p.color; });
+    var color = 0;
+    for (var i = 0; i < COLORS.length; i++) { if (used.indexOf(i) < 0) { color = i; break; } color = state.people.length % COLORS.length; }
+    state.people.push({ id: uid(), name: name, role: $("newPersonRole").value === "parent" ? "parent" : "child", color: color, done: 0, earned: 0, assigned: [] });
+    $("newPersonName").value = "";
+    $("addPersonForm").hidden = true;
+    save(); render();
+  });
+
+  // Betrag einer Aufgabe direkt am Brett aendern
+  $("taskList").addEventListener("change", function (e) {
+    var inp = e.target.closest("[data-val]");
+    if (!inp) return;
+    var t = task(inp.dataset.val);
+    var cents = parseEuro(inp.value);
+    if (!t) return;
+    if (cents === null) { inp.classList.add("invalid"); inp.value = fmtPlain(t.cents); setTimeout(function () { inp.classList.remove("invalid"); }, 1200); return; }
+    t.cents = cents;
+    inp.value = fmtPlain(cents);
+    save();
+    renderPeople();
+  });
+  $("taskList").addEventListener("keydown", function (e) {
+    var inp = e.target.closest("[data-val]");
+    if (inp && e.key === "Enter") { e.preventDefault(); inp.blur(); return; }
+    var li = e.target.classList && e.target.classList.contains("task") ? e.target : null;
+    if (li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleSelect(li.dataset.task, true); }
+  });
+
+  function toggleSelect(id, keepFocus) {
+    selectedTask = selectedTask === id ? null : id;
+    render();
+    if (keepFocus) { var li = document.querySelector('[data-task="' + id + '"]'); if (li) li.focus(); }
+  }
+
+  /* ---------- Klicks ---------- */
+  var suppressClick = false;
+  document.addEventListener("click", function (e) {
+    if (suppressClick) { suppressClick = false; return; }
+    var el;
+    if ((el = e.target.closest("[data-del-task]"))) {
+      var before = snapshot();
+      var t = task(el.dataset.delTask);
+      state.tasks = state.tasks.filter(function (x) { return x.id !== el.dataset.delTask; });
+      if (selectedTask === el.dataset.delTask) selectedTask = null;
+      save(); render();
+      if (t) toast("„" + t.name + "“ gelöscht.", before);
+      return;
+    }
+    if (e.target.closest("[data-val], .money-field")) return;
+    if ((el = e.target.closest(".task"))) { toggleSelect(el.dataset.task, false); return; }
+    if ((el = e.target.closest("[data-drop]"))) {
+      if (selectedTask && task(selectedTask)) assign(selectedTask, el.dataset.drop);
+      else toast("Zieh eine Aufgabe vom Brett hierher oder tippe zuerst eine Aufgabe an.");
+      return;
+    }
+    if ((el = e.target.closest("[data-done]"))) { complete(el.dataset.personId, el.dataset.done, el); return; }
+    if ((el = e.target.closest("[data-unassign]"))) {
+      var p = person(el.dataset.personId);
+      if (p) { p.assigned = p.assigned.filter(function (a) { return a.id !== el.dataset.unassign; }); save(); render(); }
+      return;
+    }
+    if ((el = e.target.closest("[data-remove]"))) { confirmRemove = el.dataset.remove; render(); return; }
+    if ((el = e.target.closest("[data-remove-yes]"))) {
+      var b = snapshot(), pr = person(el.dataset.removeYes);
+      state.people = state.people.filter(function (x) { return x.id !== el.dataset.removeYes; });
+      confirmRemove = null; save(); render();
+      if (pr) toast(pr.name + " wurde entfernt.", b);
+      return;
+    }
+    if (e.target.closest("[data-remove-no]")) { confirmRemove = null; render(); return; }
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (!$("resetOverlay").hidden) { closeReset(); return; }
+    if (selectedTask) { selectedTask = null; render(); }
+  });
+
+  /* ---------- Ziehen (Maus, Stift und Finger) ---------- */
+  var drag = null;
+  $("taskList").addEventListener("pointerdown", function (e) {
+    var li = e.target.closest(".task");
+    if (!li || e.target.closest("input, button")) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    // Auf Touch-Geraeten nur am Griff ziehen, damit die Seite weiter scrollbar bleibt
+    if (e.pointerType !== "mouse" && !e.target.closest(".grip")) return;
+    if (e.pointerType === "mouse") e.preventDefault();
+    drag = { id: li.dataset.task, li: li, x0: e.clientX, y0: e.clientY, started: false, pointerId: e.pointerId, over: null };
+  });
+
+  window.addEventListener("pointermove", function (e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    if (!drag.started) {
+      if (Math.abs(dx) + Math.abs(dy) < 6) return;
+      var r = drag.li.getBoundingClientRect();
+      drag.offX = drag.x0 - r.left; drag.offY = drag.y0 - r.top;
+      var g = drag.li.cloneNode(true);
+      g.classList.add("ghost"); g.classList.remove("selected");
+      g.removeAttribute("data-task");
+      g.querySelectorAll("[id]").forEach(function (n) { n.removeAttribute("id"); });
+      g.style.width = r.width + "px";
+      document.body.appendChild(g);
+      drag.ghost = g; drag.started = true;
+      drag.li.classList.add("placeholder");
+      document.body.classList.add("dragging");
+    }
+    e.preventDefault();
+    drag.ghost.style.transform = "translate(" + (e.clientX - drag.offX) + "px," + (e.clientY - drag.offY) + "px) rotate(-2deg)";
+    var hit = document.elementFromPoint(e.clientX, e.clientY);
+    var card = hit && hit.closest(".person");
+    if (card !== drag.over) {
+      if (drag.over) drag.over.classList.remove("over");
+      if (card) card.classList.add("over");
+      drag.over = card;
+    }
+    var edge = 70;
+    if (e.clientY < edge) window.scrollBy(0, -12);
+    else if (e.clientY > window.innerHeight - edge) window.scrollBy(0, 12);
+  }, { passive: false });
+
+  function endDrag(e, cancelled) {
+    if (!drag || (e && e.pointerId !== drag.pointerId)) return;
+    var d = drag; drag = null;
+    if (!d.started) return;
+    suppressClick = true;
+    setTimeout(function () { suppressClick = false; }, 50);
+    if (d.ghost) d.ghost.remove();
+    d.li.classList.remove("placeholder");
+    document.body.classList.remove("dragging");
+    if (d.over) d.over.classList.remove("over");
+    if (!cancelled && d.over) assign(d.id, d.over.dataset.person);
+  }
+  window.addEventListener("pointerup", function (e) { endDrag(e, false); });
+  window.addEventListener("pointercancel", function (e) { endDrag(e, true); });
+
+  /* ---------- Monatsende ---------- */
+  function openReset() {
+    var total = 0;
+    $("resetIntro").textContent = "Abrechnung vom " + fmtDate(state.since) + " bis heute.";
+    $("payoutList").innerHTML = state.people.map(function (p) {
+      var c = COLORS[p.color % COLORS.length];
+      var kid = p.role === "child";
+      if (kid) total += p.earned;
+      return '<li><span class="avatar" style="--pc:' + c.bg + ";--pc-ink:" + c.ink + '">' + esc(p.name.charAt(0).toUpperCase()) + "</span>" +
+        '<span class="n">' + esc(p.name) + "<small>" + p.done + (p.done === 1 ? " Aufgabe" : " Aufgaben") + " erledigt</small></span>" +
+        (kid ? '<span class="amt">' + fmt(p.earned) + "</span>" : '<span class="amt none">kein Taschengeld</span>') + "</li>";
+    }).join("") || '<li>Noch niemand in der Familie.</li>';
+    $("payoutTotal").textContent = fmt(total);
+    $("resetOverlay").hidden = false;
+    $("resetConfirm").focus();
+  }
+  function closeReset() { $("resetOverlay").hidden = true; $("resetBtn").focus(); }
+  $("resetBtn").addEventListener("click", openReset);
+  $("resetCancel").addEventListener("click", closeReset);
+  $("resetOverlay").addEventListener("click", function (e) { if (e.target === e.currentTarget) closeReset(); });
+  $("resetConfirm").addEventListener("click", function () {
+    var before = snapshot();
+    state.people.forEach(function (p) { p.done = 0; p.earned = 0; p.assigned = []; }); // alle Zuweisungen wirklich entfernen
+    state.since = todayISO();
+    pending = {}; selectedTask = null; confirmRemove = null;
+    save(); render();
+    $("resetOverlay").hidden = true;
+    toast("Neuer Monat gestartet. Alle stehen wieder bei 0.", before);
+  });
+
+  render();
+  save();
+})();
+</script>
+</body>
+</html>
