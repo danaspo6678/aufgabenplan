@@ -178,6 +178,7 @@ body.dragging .person, body.picking .person { border-color: var(--line); border-
 .big.bump { animation: bump .45s ease; }
 @keyframes bump { 40% { transform: scale(1.3); color: var(--accent); } }
 .lbl { color: var(--muted); font-size: .85rem; }
+.money-big { color: var(--good); font-size: 1.9rem; white-space: nowrap; }
 .money { color: var(--good); font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
 
 .assigned { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -252,7 +253,7 @@ footer .warn { color: var(--danger); font-weight: 700; }
       </div>
       <div>
         <h1>Familien-Aufgabenplan</h1>
-        <p class="sub">Zieh eine Aufgabe auf einen Namen. Wer sie erledigt, bekommt eine Münze ins Glas.</p>
+        <p class="sub">Aufgabe erledigt? Zieh sie auf deinen Namen, dann fliegen die Münzen in dein Glas.</p>
       </div>
     </div>
     <div class="top-actions">
@@ -277,7 +278,7 @@ footer .warn { color: var(--danger); font-weight: 700; }
         <button class="btn btn-primary" type="submit">+ Aufgabe hinzufügen</button>
       </form>
       <ul class="tasks" id="taskList"></ul>
-      <p class="hint">Den Betrag kannst du direkt in jeder Aufgabe ändern. Auf dem Handy: am Griff ⠿ ziehen oder Aufgabe antippen und dann bei einer Person tippen.</p>
+      <p class="hint">Den Betrag kannst du direkt in jeder Aufgabe ändern. Auf dem Handy: am Griff ⠿ ziehen oder die Aufgabe antippen und dann bei der Person tippen.</p>
     </section>
 
     <section class="panel" aria-labelledby="familyTitle">
@@ -315,7 +316,7 @@ footer .warn { color: var(--danger); font-weight: 700; }
     <p class="hint" id="resetIntro"></p>
     <ul class="payout" id="payoutList"></ul>
     <div class="total"><span>Summe Taschengeld</span><span id="payoutTotal"></span></div>
-    <p class="hint">Danach stehen alle Münzen und Zähler wieder auf 0 und alle zugewiesenen Aufgaben werden entfernt. Das Aufgabenbrett bleibt, wie es ist.</p>
+    <p class="hint">Danach sind alle Gläser wieder leer und alle stehen bei 0,00 €. Das Aufgabenbrett bleibt, wie es ist.</p>
     <div class="dialog-actions">
       <button class="btn btn-soft" type="button" id="resetCancel">Abbrechen</button>
       <button class="btn btn-primary" type="button" id="resetConfirm">Auszahlen und neu starten</button>
@@ -365,8 +366,8 @@ footer .warn { color: var(--danger); font-weight: 700; }
       people: [
         { id: uid(), name: "Mama", role: "parent", color: 0, done: 0, earned: 0, assigned: [] },
         { id: uid(), name: "Papa", role: "parent", color: 1, done: 0, earned: 0, assigned: [] },
-        { id: uid(), name: "Ava", role: "child", color: 2, done: 0, earned: 0, assigned: [{ id: uid(), name: "Müll rausbringen", cents: 50 }] },
-        { id: uid(), name: "Leo", role: "child", color: 3, done: 0, earned: 0, assigned: [{ id: uid(), name: "Hund ausführen", cents: 100 }] }
+        { id: uid(), name: "Ava", role: "child", color: 2, done: 0, earned: 0, assigned: [] },
+        { id: uid(), name: "Leo", role: "child", color: 3, done: 0, earned: 0, assigned: [] }
       ]
     };
   }
@@ -381,7 +382,7 @@ footer .warn { color: var(--danger); font-weight: 700; }
       if (raw) {
         var s = JSON.parse(raw);
         if (valid(s)) {
-          s.people.forEach(function (p) { p.done = +p.done || 0; p.earned = +p.earned || 0; p.role = p.role === "parent" ? "parent" : "child"; });
+          s.people.forEach(function (p) { p.assigned = []; p.done = +p.done || 0; p.earned = +p.earned || 0; p.role = p.role === "parent" ? "parent" : "child"; });
           s.since = s.since || todayISO();
           return s;
         }
@@ -405,6 +406,7 @@ footer .warn { color: var(--danger); font-weight: 700; }
   function task(id) { return state.tasks.find(function (t) { return t.id === id; }); }
 
   /* ---------- Darstellung ---------- */
+  function coinsFor(cents) { return Math.ceil(cents / 100); }
   function jarSVG(coins) {
     var s = '<svg viewBox="0 0 80 100" aria-hidden="true">';
     s += '<rect class="lid" x="14" y="3" width="52" height="13" rx="4"/>';
@@ -446,9 +448,8 @@ footer .warn { color: var(--danger); font-weight: 700; }
     var sel = selectedTask && task(selectedTask);
     wrap.innerHTML = state.people.map(function (p) {
       var c = COLORS[p.color % COLORS.length];
-      var pend = pending[p.id] || { n: 0, cents: 0 };
-      var shownDone = Math.max(0, p.done - pend.n);
-      var shownEarned = Math.max(0, p.earned - pend.cents);
+      var shownDone = p.done;
+      var shownEarned = Math.max(0, p.earned - (pending[p.id] || 0));
       var kid = p.role === "child";
       var h = '<article class="person" data-person="' + p.id + '" style="--pc:' + c.bg + ";--pc-ink:" + c.ink + '">';
       h += '<div class="p-head"><span class="avatar" aria-hidden="true">' + esc(p.name.charAt(0).toUpperCase() || "?") + "</span>" +
@@ -461,23 +462,14 @@ footer .warn { color: var(--danger); font-weight: 700; }
           '<button class="btn btn-sm btn-soft" type="button" data-remove-no>Abbrechen</button></div>';
       }
       if (kid) {
-        h += '<div class="stats"><div class="jar">' + jarSVG(shownDone) + "</div><div>" +
-          '<div class="big">' + shownDone + "</div>" +
-          '<div class="lbl">' + (shownDone === 1 ? "Münze" : "Münzen") + " verdient</div>" +
-          '<div class="money">' + fmt(shownEarned) + " Taschengeld</div></div></div>";
+        h += '<div class="stats"><div class="jar">' + jarSVG(coinsFor(shownEarned)) + "</div><div>" +
+          '<div class="big money-big">' + fmt(shownEarned) + "</div>" +
+          '<div class="lbl">Taschengeld verdient</div></div></div>';
       } else {
         h += '<div class="stats"><div><div class="big">' + shownDone + '</div><div class="lbl">Aufgaben erledigt</div></div></div>';
       }
-      if (p.assigned.length) {
-        h += '<ul class="assigned" aria-label="Aufgaben von ' + esc(p.name) + '">' + p.assigned.map(function (a) {
-          return '<li><span class="a-name">' + esc(a.name) + "</span>" +
-            (kid ? '<span class="chip">' + fmt(a.cents) + "</span>" : "") +
-            '<button class="done-btn" type="button" data-done="' + a.id + '" data-person-id="' + p.id + '">✓ Erledigt</button>' +
-            '<button class="icon-btn" type="button" data-unassign="' + a.id + '" data-person-id="' + p.id + '" aria-label="' + esc(a.name) + ' bei ' + esc(p.name) + ' entfernen">×</button></li>';
-        }).join("") + "</ul>";
-      }
       h += '<button class="drop" type="button" data-drop="' + p.id + '">' +
-        (sel ? "„" + esc(sel.name) + "“ hier zuweisen" : "Aufgabe hier ablegen") + "</button>";
+        (sel ? "„" + esc(sel.name) + "“ für " + esc(p.name) + " abhaken" : "Erledigte Aufgabe hier ablegen") + "</button>";
       return h + "</article>";
     }).join("") || '<p class="empty">Noch niemand in der Familie. Füge oben eine Person hinzu.</p>';
   }
@@ -509,43 +501,26 @@ footer .warn { color: var(--danger); font-weight: 700; }
   });
 
   /* ---------- Aktionen ---------- */
-  function assign(taskId, personId) {
+  // Aufgabe auf eine Person gezogen = erledigt. Kinder bekommen den Betrag, Eltern zaehlen nur mit.
+  function assign(taskId, personId, startRect) {
     var t = task(taskId), p = person(personId);
     if (!t || !p) return;
-    p.assigned.push({ id: uid(), name: t.name, cents: t.cents });
-    selectedTask = null;
-    save(); render();
-    var card = document.querySelector('[data-person="' + personId + '"]');
-    if (card && card.animate && !reduceMotion.matches) {
-      var items = card.querySelectorAll(".assigned li");
-      var last = items[items.length - 1];
-      if (last) last.animate([{ transform: "scale(.9)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 220, easing: "ease-out" });
-    }
-  }
-
-  function complete(personId, aId, btn) {
-    var p = person(personId);
-    if (!p) return;
-    var idx = p.assigned.findIndex(function (a) { return a.id === aId; });
-    if (idx < 0) return;
     var before = snapshot();
-    var startRect = btn.getBoundingClientRect();
-    var a = p.assigned.splice(idx, 1)[0];
     var kid = p.role === "child";
+    var li = document.querySelector('[data-task="' + taskId + '"]');
+    startRect = startRect || (li && li.getBoundingClientRect());
     p.done += 1;
-    if (kid) p.earned += a.cents;   // Eltern zaehlen nur Aufgaben, kein Taschengeld
+    if (kid) p.earned += t.cents;   // Eltern bekommen kein Taschengeld
+    selectedTask = null;
     save();
 
-    var animate = kid && !reduceMotion.matches && !!document.body.animate;
-    if (animate) {
-      var pd = pending[p.id] || (pending[p.id] = { n: 0, cents: 0 });
-      pd.n += 1; pd.cents += a.cents;
-    }
+    var animate = kid && t.cents > 0 && startRect && !reduceMotion.matches && !!document.body.animate;
+    if (animate) pending[p.id] = (pending[p.id] || 0) + t.cents;
     render();
-    if (animate) flyCoin(startRect, p.id, a.cents);
-    else bumpCard(p.id, kid ? a.cents : null);
+    if (animate) flyCoins(startRect, p.id, t.cents);
+    else bumpCard(p.id, kid ? t.cents : null);
 
-    toast(kid ? a.name + " erledigt: " + p.name + " bekommt " + fmt(a.cents) + "." : a.name + " erledigt. Danke, " + p.name + "!", before);
+    toast(kid ? t.name + " erledigt: " + p.name + " bekommt " + fmt(t.cents) + "." : t.name + " erledigt. Danke, " + p.name + "!", before);
   }
 
   function bumpCard(personId, cents) {
@@ -570,20 +545,36 @@ footer .warn { color: var(--danger); font-weight: 700; }
     }
   }
 
-  // Muenze fliegt auf einer weichen Kurve vom Erledigt-Knopf ins Glas der Person.
-  function flyCoin(startRect, personId, cents) {
+  // Je nach Betrag fliegen 1 bis 6 Muenzen nacheinander ins Glas; der Betrag erscheint, wenn die letzte landet.
+  function flyCoins(startRect, personId, cents) {
     var card = document.querySelector('[data-person="' + personId + '"]');
     var jar = card && card.querySelector(".jar");
+    var count = Math.max(1, Math.min(6, Math.round(cents / 100)));
+    var landed = 0;
     function land() {
-      var pd = pending[personId];
-      if (pd) { pd.n = Math.max(0, pd.n - 1); pd.cents = Math.max(0, pd.cents - cents); if (!pd.n) delete pending[personId]; }
+      if (pending[personId]) {
+        pending[personId] = Math.max(0, pending[personId] - cents);
+        if (!pending[personId]) delete pending[personId];
+      }
       render();
       bumpCard(personId, cents);
     }
     if (!jar) { land(); return; }
     var jr = jar.getBoundingClientRect();
+    for (var k = 0; k < count; k++) {
+      flyOne(startRect, jr, k * 170, k, function () {
+        landed += 1;
+        var j = document.querySelector('[data-person="' + personId + '"] .jar');
+        if (j && landed < count) { j.classList.remove("wobble"); void j.offsetWidth; j.classList.add("wobble"); }
+        if (landed === count) land();
+      });
+    }
+  }
+
+  // Eine Muenze fliegt auf einer weichen Kurve ins Glas.
+  function flyOne(startRect, jr, delay, k, done) {
     var size = 30;
-    var sx = startRect.left + startRect.width / 2 - size / 2;
+    var sx = startRect.left + startRect.width / 2 - size / 2 + (k % 3 - 1) * 14;
     var sy = startRect.top + startRect.height / 2 - size / 2;
     var tx = jr.left + jr.width / 2 - size / 2;
     var ty = jr.top - size * 0.2;                 // ueber der Oeffnung
@@ -607,8 +598,9 @@ footer .warn { color: var(--danger); font-weight: 700; }
     coin.textContent = "€";
     coin.setAttribute("aria-hidden", "true");
     document.body.appendChild(coin);
-    var anim = coin.animate(frames, { duration: 1150, easing: "linear", fill: "forwards" });
-    anim.onfinish = function () { coin.remove(); land(); };
+    coin.style.opacity = "0";
+    var anim = coin.animate(frames, { duration: 1050, delay: delay, easing: "linear", fill: "both" });
+    anim.onfinish = function () { coin.remove(); done(); };
   }
 
   /* ---------- Formulare ---------- */
@@ -690,12 +682,6 @@ footer .warn { color: var(--danger); font-weight: 700; }
       else toast("Zieh eine Aufgabe vom Brett hierher oder tippe zuerst eine Aufgabe an.");
       return;
     }
-    if ((el = e.target.closest("[data-done]"))) { complete(el.dataset.personId, el.dataset.done, el); return; }
-    if ((el = e.target.closest("[data-unassign]"))) {
-      var p = person(el.dataset.personId);
-      if (p) { p.assigned = p.assigned.filter(function (a) { return a.id !== el.dataset.unassign; }); save(); render(); }
-      return;
-    }
     if ((el = e.target.closest("[data-remove]"))) { confirmRemove = el.dataset.remove; render(); return; }
     if ((el = e.target.closest("[data-remove-yes]"))) {
       var b = snapshot(), pr = person(el.dataset.removeYes);
@@ -763,10 +749,11 @@ footer .warn { color: var(--danger); font-weight: 700; }
     suppressClick = true;
     setTimeout(function () { suppressClick = false; }, 50);
     if (d.ghost) d.ghost.remove();
+    if (!e) cancelled = true;
     d.li.classList.remove("placeholder");
     document.body.classList.remove("dragging");
     if (d.over) d.over.classList.remove("over");
-    if (!cancelled && d.over) assign(d.id, d.over.dataset.person);
+    if (!cancelled && d.over) assign(d.id, d.over.dataset.person, { left: e.clientX - 20, top: e.clientY - 20, width: 40, height: 40 });
   }
   window.addEventListener("pointerup", function (e) { endDrag(e, false); });
   window.addEventListener("pointercancel", function (e) { endDrag(e, true); });
@@ -793,7 +780,7 @@ footer .warn { color: var(--danger); font-weight: 700; }
   $("resetOverlay").addEventListener("click", function (e) { if (e.target === e.currentTarget) closeReset(); });
   $("resetConfirm").addEventListener("click", function () {
     var before = snapshot();
-    state.people.forEach(function (p) { p.done = 0; p.earned = 0; p.assigned = []; }); // alle Zuweisungen wirklich entfernen
+    state.people.forEach(function (p) { p.done = 0; p.earned = 0; p.assigned = []; });
     state.since = todayISO();
     pending = {}; selectedTask = null; confirmRemove = null;
     save(); render();
